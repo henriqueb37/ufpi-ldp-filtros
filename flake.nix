@@ -17,6 +17,9 @@
             pillow
             tkinter
             sv-ttk
+            requests
+            opencv-python
+            numpy
           ]))
           basedpyright
         ];

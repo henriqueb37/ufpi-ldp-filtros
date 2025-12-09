@@ -17,7 +17,6 @@ class Imagem(ttk.Label):
         self.curr_size: tuple[int, int] = (0, 0)
 
     def set_imagem(self, image: Image.Image):
-        """Atualiza a imagem na interface."""
         self.imagem = image
         if self.curr_size > (0, 0):
             self.update_size(*self.curr_size)
@@ -26,9 +25,6 @@ class Imagem(ttk.Label):
             _ = self.configure(image=self.tk_image)
 
     def on_resize(self, event: tk.Event):
-        """
-        Executa quando a janela muda de tamanho.
-        """
         if event.widget != self.parent:
             return
         if event.width <= 10 or event.height <= 10:
@@ -36,7 +32,6 @@ class Imagem(ttk.Label):
         self.update_size(event.width, event.height)
 
     def update_size(self, width: int, height: int):
-        """Redimenciona a imagem para que ela fique do tamanho certo e com a mesma proporção."""
         self.curr_size = (width, height)
 
         if self.imagem is None:
@@ -46,11 +41,11 @@ class Imagem(ttk.Label):
         ratio = min(width / img_w, height / img_h)
         new_width = img_w * ratio
         new_height = img_h * ratio
-        
+
         if new_width <= 0 or new_height <= 0:
             return
 
-        resized = self.imagem.resize(  # pyright: ignore[reportUnknownMemberType]
+        resized = self.imagem.resize(
             (int(new_width), int(new_height)),
             Image.Resampling.LANCZOS
         )
@@ -58,27 +53,32 @@ class Imagem(ttk.Label):
         _ = self.configure(image=self.tk_image)
 
 
-
 class ImagemManager:
     def __init__(self, var_filtro: StringVar, var_previa: IntVar, imagem_gui: Imagem, filtros: list[type[Filtro]]):
         self.filtros: dict[str, Filtro] = {F.nome: F() for F in filtros}
         self.imagem_gui: Imagem = imagem_gui
+        self.imagem_base: Image.Image | None = None
         self.imagem_original: Image.Image | None = None
         self.imagem_filtrada: Image.Image | None = None
         self.var_filtro: StringVar = var_filtro
         self.var_previa: IntVar = var_previa
 
     def get_nomes(self):
-        """Retorna a lista de nomes dos filtros."""
         return list(self.filtros.keys())
 
     def set_imagem(self, imagem: Image.Image):
-        """Define a image a ser usada agora e atualiza na interface."""
+        self.imagem_base = imagem.copy()
         self.imagem_original = imagem
         self.imagem_gui.set_imagem(self.imagem_original)
+    def restaurar_imagem(self):
+        if self.imagem_base is None:
+            return
+        self.imagem_original = self.imagem_base.copy()
+        self.imagem_gui.set_imagem(self.imagem_original)
 
+        self.var_filtro.set('')
+        self.var_previa.set(0)
     def update_previa(self):
-        """Atualiza a prévia da imagem quando necessário."""
         if self.imagem_original is None:
             return
         if self.var_previa.get():
@@ -90,7 +90,6 @@ class ImagemManager:
             self.imagem_gui.set_imagem(self.imagem_original)
 
     def aplicar_filtro(self):
-        """Aplica o filtro na imagem atual. A imagem filtrada será então a atual."""
         if self.imagem_original is None:
             return
         if not self.var_filtro.get():
